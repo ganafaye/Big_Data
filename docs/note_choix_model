@@ -1,0 +1,32 @@
+## Modélisation Prédictive Distribuée et Analyse des Résultats
+
+### 1. Protocole Expérimental et Prévention du Data Leakage
+Afin de garantir une évaluation fidèle aux conditions réelles de production, l'ensemble des variables explicatives est construit strictement à l'instant d'approbation du paiement (`order_approved_at`). Les variables postérieures à la décision logistique (telles que la date de remise au transporteur `order_delivered_carrier_date` ou les avis clients `order_reviews`) ont été exclues afin d'éviter toute fuite de données (*data leakage*).
+
+Le jeu de données consolidé (96 456 commandes livrées) a fait l'objet d'un découpage chronologique strict sans mélange aléatoire :
+* **Jeu d'entraînement (Train — 70 %) :** 67 519 commandes (plus anciennes) ;
+* **Jeu de validation (Validation — 15 %) :** 14 468 commandes (période intermédiaire) ;
+* **Jeu de test scellé (Test — 15 %) :** 14 469 commandes (période la plus récente).
+
+Face au fort déséquilibre de classes (~93,2 % de livraisons à l'heure contre ~6,8 % de retards), une pondération inversement proportionnelle aux fréquences (`class_weight`) a été appliquée durant l'entraînement. Les transformations (imputation médiane, standardisation, encodage One-Hot) ont été ajustées exclusivement sur le jeu d'entraînement via un `Pipeline` Spark MLlib.
+
+### 2. Comparaison des Modèles sur le Jeu de Validation
+Trois algorithmes distribués ont été entraînés sur le cluster Apache Spark local (1 Master, 2 Workers) et comparés sur le jeu de validation selon les métriques adaptées aux classes déséquilibrées (**PR-AUC**, **ROC-AUC**, **F1-Score**, **Precision** et **Recall**) :
+
+| Modèle | Temps d'entraînement | Precision | Recall | F1-Score | ROC-AUC | PR-AUC | TP | FP | FN | TN |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Logistic Regression** | 9,94 s | 0,0894 | **0,6592** | 0,1574 | **0,7446** | **0,1132** | 414 | 4 217 | 214 | 9 623 |
+| **Random Forest** | 30,34 s | 0,0969 | 0,3280 | 0,1497 | 0,6845 | 0,0898 | 206 | 1 919 | 422 | 11 921 |
+| **XGBoost Distribué** | 10,53 s | **0,1328** | 0,2229 | **0,1665** | 0,7058 | 0,1048 | 140 | 914 | 488 | 12 926 |
+
+**Analyse comparative :**
+* **Capacité de discrimination globale (PR-AUC / ROC-AUC) :** La **Régression Logistique** surpasse les modèles ensemblistes sur la métrique principale **PR-AUC (0,1132)** ainsi que sur le **ROC-AUC (0,7446)** et le **Recall (0,6592)**, identifiant près des deux tiers des retards réels (414 sur 628) avec le temps d'exécution le plus court (9,94 s).
+* **Compromis Précision / Rappel :** **XGBoost Distribué** affiche le meilleur **F1-Score (0,1665)** et la meilleure **Precision (0,1328)**, limitant le volume de fausses alertes (914 FP contre 4 217 FP pour la Régression Logistique), mais ne détecte que 22,29 % des commandes en retard. **Random Forest** présente le temps de calcul le plus élevé (30,34 s) pour des performances intermédiaires (PR-AUC = 0,0898).
+* **Décision de sélection :** Dans une optique de prévention logistique proactive (alertes transporteurs et information client à faible coût unitaire), la **Régression Logistique** est retenue comme modèle de référence pour le déploiement sur Amazon EMR en raison de sa supériorité sur le **PR-AUC**, de son fort rappel et de son intégration native sans dépendance externe dans Spark MLlib. (Le seuil de probabilité peut être ajusté en production selon le budget alloué aux actions correctives).
+
+### 3. Évaluation Finale sur le Jeu de Test et Analyse de la Dérive Temporelle
+L'évaluation sur le jeu de test indépendant (derniers 15 % chronologiques) met en évidence une baisse attendue des métriques par rapport à la validation (par exemple pour XGBoost : PR-AUC passant de 0,1048 à 0,0711 et ROC-AUC de 0,7058 à 0,6428 ; 124 TP, 1 217 FP, 495 FN, 12 633 TN).
+
+Cette différence s'explique par deux facteurs structurels :
+1. **Dérive temporelle (*Concept Drift*) :** La période de test correspond aux mois les plus récents du jeu de données Olist, marqués par des variations saisonnières fortes (pics promotionnels) et des perturbations externes du réseau postal brésilien (Correios) non observables au moment de l'approbation du paiement.
+2. **Contrainte anti-leakage :** Prédire un retard dès `order_approved_at` repose uniquement sur les caractéristiques statiques de la commande (délai estimé, fret, poids, distance inter-États), avant même la prise en charge du colis par le transporteur.
