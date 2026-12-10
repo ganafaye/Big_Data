@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Olist Order Created Event",
+  "description": "Événement simulant la création historique d'une commande Olist.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "order_id",
+    "customer_id",
+    "event_type",
+    "order_purchase_timestamp",
+    "event_timestamp",
+    "source"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "order_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "customer_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "type": "string",
+      "const": "order_created"
+    },
+    "order_purchase_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "string",
+      "const": "olist_simulator"
+    }
+  }
+}

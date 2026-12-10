@@ -1,0 +1,78 @@
+# ==========================================
+# DONNEES OLIST ET FICHIERS VOLUMINEUX
+# ==========================================
+data/**
+!data/raw/
+!data/processed/
+!data/scoring/
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/scoring/.gitkeep
+
+# Fichiers de données et résultats générés
+*.parquet
+*.orc
+
+# ==========================================
+# RESULTATS ET MODELES
+# ==========================================
+results/**
+!results/metrics/
+!results/models/
+!results/predictions/
+!results/metrics/.gitkeep
+!results/models/.gitkeep
+!results/predictions/.gitkeep
+
+# ==========================================
+# SPARK ET STREAMING
+# ==========================================
+streaming/checkpoints/**
+!streaming/checkpoints/.gitkeep
+spark-warehouse/
+
+# ==========================================
+# PYTHON
+# ==========================================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# ==========================================
+# JUPYTER
+# ==========================================
+.ipynb_checkpoints/
+
+# ==========================================
+# CONFIGURATION ET SECRETS
+# ==========================================
+.env
+.env.*
+!.env.example
+.aws/
+*credentials*
+*.pem
+*.key
+
+# ==========================================
+# DOCKER ET KAFKA
+# ==========================================
+docker/kafka/data/
+kafka/.venv/
+
+# ==========================================
+# IDE ET SYSTEME
+# ==========================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# LOGS ET SAUVEGARDES
+# ==========================================
+*.log
+*.bak
+notebooks/02_spark_structured_streaming.ipynb

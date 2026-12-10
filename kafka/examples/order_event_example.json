@@ -1,0 +1,9 @@
+{
+  "event_id": "evt-2e7a8482f6fb09756ca50c10d7bfc047",
+  "order_id": "2e7a8482f6fb09756ca50c10d7bfc047",
+  "customer_id": "08c5351a6aca1c1589a38f244edeee9d",
+  "event_type": "order_created",
+  "order_purchase_timestamp": "2016-09-04T21:15:19",
+  "event_timestamp": "2016-09-04T21:15:19",
+  "source": "olist_simulator"
+}
